@@ -15,7 +15,7 @@ public abstract class BaseTest {
         return DRIVER.get();
     }
 
-    @BeforeMethod
+    @BeforeMethod(alwaysRun = true)
     public void start() {
         WebDriver d;
         switch (Config.browser().toLowerCase()) {
