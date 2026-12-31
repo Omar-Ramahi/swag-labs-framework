@@ -1,6 +1,6 @@
 # Swag Labs Test Framework
 
-An automated test framework for the Swag Labs login, product catalog, cart, and checkout flows. It uses Java, Selenium WebDriver, TestNG, Maven, and Allure.
+Swag Labs is tested with Java and Selenium across login, products, cart, and checkout.
 
 ## Requirements
 
