@@ -26,10 +26,15 @@ public class ProductsTest extends BaseTest {
         for (int i = 0; i < TestData.NAMES.length; i++) {
             String expectedName = TestData.NAMES[i];
             double expectedPrice = TestData.PRICES[i];
-            Product found = ps.stream().filter(p -> p.getName().equals(expectedName)).findFirst().orElse(null);
+            Product found = ps.stream()
+                    .filter(p -> p.getName().equals(expectedName))
+                    .findFirst()
+                    .orElse(null);
             a.assertNotNull(found, "Missing " + expectedName);
-            if (found != null)
-                a.assertEquals(found.getPrice(), expectedPrice, "Wrong price for " + expectedName);
+            if (found != null) {
+                a.assertEquals(found.getPrice(), expectedPrice,
+                        "Wrong price for " + expectedName);
+            }
         }
         a.assertAll();
     }
