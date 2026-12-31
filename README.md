@@ -50,7 +50,7 @@ Create a public GitHub repository named `swag-labs-framework` with a README, the
 
 ### What would be lost by using Assert instead of SoftAssert in catalogMatches?
 
-A regular `Assert` stops the test at the first incorrect product price, so later product mismatches are not reported in that run. `SoftAssert` collects the failures and reports them together when `assertAll()` is called. To document the comparison, temporarily change one expected price in `TestData`, run the test with each assertion style, then restore the correct price.
+I temporarily changed the expected Backpack price from 29.99 to 28.99. With SoftAssert, the test continued checking the remaining products and reported the mismatch at assertAll(); with regular Assert, it stopped at the first mismatch. Since I deliberately changed only one expected price, both runs showed expected 28.99 but actual 29.99. I restored the expected price to 29.99 afterward.
 
 ### Why must the driver use ThreadLocal for the parallel suite?
 
@@ -70,7 +70,7 @@ Keeping the Jenkinsfile in GitHub makes the pipeline part of the shared, version
 
 ### Which README line had the merge conflict, and how was it resolved?
 
-Complete this answer after performing the required conflict in SourceTree. Record the actual README line and explain how the conflicting versions were combined before completing the merge.
+The merge conflict was in README.md on line 3, the project overview paragraph. I resolved it in SourceTree by removing the conflict markers and combining both descriptions into one sentence: “Swag Labs is tested with Java and Selenium across login, product browsing, cart, and checkout flows.”
 
 ## Submission checklist
 

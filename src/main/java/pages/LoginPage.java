@@ -2,6 +2,10 @@ package pages;
 
 import io.qameta.allure.Step;
 import org.openqa.selenium.*;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
+
+import java.time.Duration;
 
 public class LoginPage extends BasePage {
     private final By user = By.id("user-name"), pass = By.id("password"), submit = By.id("login-button"), error = By.cssSelector("[data-test='error']");
@@ -21,6 +25,8 @@ public class LoginPage extends BasePage {
         type(user, username);
         type(pass, config.Config.PASSWORD);
         click(submit);
+        new WebDriverWait(driver, Duration.ofSeconds(config.Config.TIMEOUT_SECONDS))
+                .until(ExpectedConditions.visibilityOfElementLocated(By.className("inventory_item")));
         return new ProductsPage(driver);
     }
 
