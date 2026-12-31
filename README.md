@@ -1,6 +1,6 @@
 # Swag Labs Test Framework
 
-This project tests Swag Labs login, product browsing, cart, and checkout using Java and Selenium.
+Swag Labs is tested with Java and Selenium across login, product browsing, cart, and checkout flows.
 
 ## Requirements
 
