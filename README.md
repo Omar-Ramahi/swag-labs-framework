@@ -1,6 +1,6 @@
 # Swag Labs Test Framework
 
-Swag Labs is tested with Java and Selenium across login, product browsing, cart, and checkout flows.
+A Java and Selenium framework for testing Swag Labs login, product browsing, cart, and checkout flows. TestNG provides data-driven, smoke, and parallel suites; Jenkins runs the suites from GitHub and publishes Allure reports.
 
 ## Requirements
 
@@ -8,70 +8,107 @@ Swag Labs is tested with Java and Selenium across login, product browsing, cart,
 - Maven
 - Chrome or Edge
 
-Run the commands from the project root directory.
+The project uses Selenium 4.54.0, TestNG 7.12.0, Allure TestNG 2.29.1, and Maven Surefire 3.5.6. Run the commands below from the project root.
 
 ## Running the suites
 
+Run all tests:
+
 ```bash
-mvn clean test
+mvn clean test "-DsuiteXmlFile=testng.xml"
+```
+
+Run the smoke group:
+
+```bash
 mvn clean test "-DsuiteXmlFile=testng-smoke.xml"
+```
+
+Run all tests in parallel (three threads):
+
+```bash
 mvn clean test "-DsuiteXmlFile=testng-parallel.xml" "-Dheadless=true"
-mvn clean test "-Dbrowser=edge" "-Dheadless=false"
+```
+
+To use Edge, add `"-Dbrowser=edge"`. To show the browser window, add `"-Dheadless=false"`. Chrome is the default browser, and headless mode is off by default. To open a local Allure report after a test run, use:
+
+```bash
 mvn allure:serve
 ```
 
-Chrome is the default browser. Set `-Dheadless=true` to run without a visible browser window, or set `-Dbrowser=edge` to use Edge. Viewing an Allure report requires the Allure command line tool or a compatible Maven setup.
-
 ## Project design
 
-Each page class owns its page locators and browser actions. Tests call page methods instead of locating browser elements directly. Expected values are kept in `TestData`, and `BaseTest` stores each browser session in a `ThreadLocal` so parallel tests use separate drivers. The framework uses explicit waits and does not use `Thread.sleep`.
+Page classes keep their locators private and provide the browser actions used by tests. Tests call page methods rather than locating elements directly. Expected values are stored in `TestData`. `BaseTest` keeps each browser session in a `ThreadLocal<WebDriver>` so parallel tests do not share drivers. The framework uses explicit waits and does not use `Thread.sleep`.
 
-## Known image defect
+## Known application defect
 
-The `productImages` test checks that the six product image sources are unique. The `problem_user` row is expected to fail because the site returns the same broken image source (`sl-404...jpg`) for multiple products.
+The `problem_user` account displays the same broken image for multiple products. The `productImages` test checks that product image sources are unique, so this real application defect is expected to fail that test.
 
-**Bug report — Repeated broken product images for problem_user**
+### Bug report: Repeated broken product images for problem_user
 
-- **Steps:** Log in as `problem_user` and open the Products page.
-- **Expected result:** Each product displays its own correct image.
-- **Actual result:** Multiple products display the same broken image, with a source beginning `sl-404`.
+- **Steps to reproduce:** Log in as `problem_user` with the Swag Labs password, open the Products page, and inspect the six product images.
+- **Expected result:** Each product displays its own correct image and has a unique image source.
+- **Actual result:** Multiple products display the same broken image; the source is `sl-404-Cq1a9k9X.jpg`.
 
-## Jenkins setup
+## Jenkins pipeline
 
-The `Jenkinsfile` defines suite, browser, and headless parameters. It builds and runs the selected Maven suite, then publishes Allure results in `post { always { ... } }` so the report step runs after a test failure as well.
+The declarative `Jenkinsfile` defines `SUITE`, `BROWSER`, and `HEADLESS` parameters. Its stages check out the repository, compile the project, run the selected TestNG suite, and publish Allure results in `post { always { ... } }`, including when a test fails.
 
-Create a Jenkins Pipeline job using **Pipeline script from SCM**, then select the GitHub repository and `main` branch. Jenkins needs Java, Maven, a browser, and the Allure Jenkins plugin configured on its agent. Run the job once with each suite parameter and save the requested build and Allure screenshots under `docs/`.
+The Jenkins job is configured as **Pipeline script from SCM** and reads the `Jenkinsfile` from the GitHub repository's `main` branch. The Jenkins agent needs Java, Maven, a supported browser, and the Allure Jenkins plugin/tool configured.
+
+The three suites were run in Jenkins:
+
+- Build #6, `testng-smoke.xml`: 3 passed, 0 failed; **SUCCESS**.
+- Build #7, `testng.xml`: 17 run, 16 passed, 1 expected `problem_user` image failure; **UNSTABLE**.
+- Build #8, `testng-parallel.xml`: 17 run, 16 passed, 1 expected `problem_user` image failure; **UNSTABLE**.
+
+The two requested Jenkins screenshots are stored in `docs/`:
+
+![Jenkins job and build history](docs/jenkins-builds.png)
+
+![Allure report for the full TestNG suite](docs/jenkins-allure-report.png)
 
 ## GitHub and SourceTree workflow
 
-Create a public GitHub repository named `swag-labs-framework` with a README, then clone it with SourceTree and place this project in the cloned folder. Use the branches `feature/foundation`, `feature/pages`, `feature/tests`, and `feature/pipeline`. Merge each branch through a pull request, make at least 12 descriptive commits, and resolve the required README merge conflict in SourceTree.
+The project was developed in branches and merged to `main` through GitHub pull requests using SourceTree. The work includes the foundation, pages, tests, pipeline, documentation, Jenkins evidence, and smoke setup fix. The repository history contains descriptive commits, and the required README merge conflict was resolved in SourceTree.
+
+The intentional merge conflict affected the project overview paragraph on line 3 of `README.md`. It was resolved by removing the conflict markers and combining the two descriptions into: “Swag Labs is tested with Java and Selenium across login, product browsing, cart, and checkout flows.”
 
 ## Answers
 
-### What would be lost by using Assert instead of SoftAssert in catalogMatches?
+### 1. Problem user image bug report
 
-I temporarily changed the expected Backpack price from 29.99 to 28.99. With SoftAssert, the test continued checking the remaining products and reported the mismatch at assertAll(); with regular Assert, it stopped at the first mismatch. Since I deliberately changed only one expected price, both runs showed expected 28.99 but actual 29.99. I restored the expected price to 29.99 afterward.
+- **Title:** Repeated broken product images for `problem_user`.
+- **Steps:** Log in as `problem_user`, open the Products page, and inspect the six product images.
+- **Expected result:** Each product shows its own correct image.
+- **Actual result:** Multiple products use the same broken image source, `sl-404-Cq1a9k9X.jpg`.
 
-### Why must the driver use ThreadLocal for the parallel suite?
+### 2. What would be lost by using Assert instead of SoftAssert in catalogMatches?
 
-Parallel methods need independent browser sessions. Without `ThreadLocal`, tests can share a driver and interfere with each other's pages and actions, causing unreliable results or an incorrect test count.
+With `SoftAssert`, the test continues checking the other products and reports collected mismatches at `assertAll()`; a regular `Assert` stops at the first mismatch. I temporarily changed the expected Backpack price from 29.99 to 28.99: both runs exposed that mismatch, but only the soft-assert run continued through the remaining product checks; I restored the expected price to 29.99 afterward.
 
-### If the login button ID changes, how many files need to change, and why?
+### 3. Why must the driver use ThreadLocal for the parallel suite?
 
-Only `LoginPage` should need a change because it owns the login button locator. Tests use the page action and do not depend on the page's HTML locator details.
+Each parallel test needs its own browser session, so `ThreadLocal` gives each test thread its own driver. Without it, tests could control the same browser, interfere with each other's pages, and produce unreliable results; the observed parallel run kept the expected 17-test count and the single expected image failure.
 
-### Why is the Jenkins build yellow instead of red? When would it be red?
+### 4. The login button ID changes tomorrow. How many files do you change, and why only that many?
 
-The build is unstable (yellow) when a test fails because it found the expected `problem_user` image defect, while the build and test process completed. It would be red if a build or setup stage failed, or the run could not complete correctly.
+Only `LoginPage` needs a change because that page class owns the login button locator. Tests call the page's login action and do not depend on the button's HTML ID.
 
-### Why should Jenkins read the Jenkinsfile from GitHub instead of a personal computer?
+### 5. Why is the Jenkins build yellow and not red? When would it be red?
 
-Keeping the Jenkinsfile in GitHub makes the pipeline part of the shared, versioned project. The team can review and reproduce pipeline changes without depending on configuration stored only on one person's computer.
+The build is yellow (`UNSTABLE`) because the test run completed and found the expected `problem_user` image defect. It would be red if the build or setup failed, or if Jenkins could not complete the pipeline correctly.
 
-### Which README line had the merge conflict, and how was it resolved?
+### 6. Why does Jenkins read the Jenkinsfile from GitHub instead of from your PC?
 
-The merge conflict was in README.md on line 3, the project overview paragraph. I resolved it in SourceTree by removing the conflict markers and combining both descriptions into one sentence: “Swag Labs is tested with Java and Selenium across login, product browsing, cart, and checkout flows.”
+Keeping the Jenkinsfile in GitHub makes pipeline changes shared, versioned, and reviewable with the project. It avoids making the team's build depend on a Jenkinsfile stored only on one person's computer.
 
 ## Submission checklist
 
-The source files, Maven configuration, TestNG suites, Jenkinsfile, and this README are included. Creating the GitHub repository and pull requests, running Jenkins, recording the actual merge conflict, and adding screenshots under `docs/` require the student's own GitHub and Jenkins setup.
+- [x] Project source, Maven configuration, TestNG suites, Jenkinsfile, and README are in the repository.
+- [x] Jenkins is configured to read the Jenkinsfile from GitHub using Pipeline script from SCM.
+- [x] All three suites were run in Jenkins; results match the expected 3 passing smoke tests and 17 / 16 / 1 full and parallel results.
+- [x] Jenkins and Allure screenshots are in `docs/`.
+- [x] The README documents the application defect, answers, and merge-conflict resolution.
+- [x] Project changes were committed through SourceTree branches and GitHub pull requests.
+- [x] GitHub repository: [swag-labs-framework](https://github.com/Omar-Ramahi/swag-labs-framework)
